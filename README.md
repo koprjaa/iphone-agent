@@ -9,7 +9,7 @@ Control an iPhone from a Mac, by hand or by LLM agent.
 
 ## What it does
 
-It talks to WebDriverAgent running on the phone, because iPhone Mirroring is region-locked in the EU. `viewer.html` shows the live screen in its own window: a click taps, a drag swipes, two fingers scroll, the keyboard types. `phone.py` gives an agent the same actions from Python, including tapping an element by its accessibility label.
+It talks to WebDriverAgent running on the phone, because iPhone Mirroring is region-locked in the EU. `viewer/viewer.html` shows the live screen in its own window: a click taps, a drag swipes, two fingers scroll, the keyboard types. `phone.py` gives an agent the same actions from Python, including tapping an element by its accessibility label.
 
 WebDriverAgent has no authentication. Anyone who reaches port 8100 controls the phone, so use a spare device on a network you trust.
 
@@ -43,7 +43,7 @@ phone.tap("General")
 print(phone.tree())
 ```
 
-`viewer.sh` opens `http://localhost:8899/viewer.html`. The image runs at up to about 10 fps. If touches stop working after a while, rerun `wda-up.sh`. The viewer reads the phone address from the URL hash, for example `viewer.html#<phone-ip>`.
+`viewer.sh` serves only the `viewer/` folder and opens `http://localhost:8899/viewer.html`. The image runs at up to about 10 fps. If touches stop working after a while, rerun `wda-up.sh`. The viewer reads the phone address from the URL hash, for example `viewer.html#<phone-ip>`.
 
 ## License
 
