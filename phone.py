@@ -23,10 +23,21 @@ Setup: WebDriverAgent runs on the phone. Put its address in WDA_URL
 """
 
 import os
+from pathlib import Path
 
 import wda
 
-URL = os.environ.get("WDA_URL") or "http://" + os.environ.get("PHONE_HOST", "127.0.0.1") + ":8100"
+
+def _dotenv(path):
+    """KEY=value lines from .env; wda-up.sh sources the same file, so phone.py must see it too."""
+    if not path.is_file():
+        return {}
+    pairs = (r.split("=", 1) for r in path.read_text().splitlines() if "=" in r and not r.lstrip().startswith("#"))
+    return {k.strip(): v.strip().strip("\"'") for k, v in pairs}
+
+
+_env = {**_dotenv(Path(__file__).with_name(".env")), **os.environ}  # the real environment wins
+URL = _env.get("WDA_URL") or "http://" + _env.get("PHONE_HOST", "127.0.0.1") + ":8100"
 c = wda.Client(URL)
 s = c.session()
 

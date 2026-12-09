@@ -12,7 +12,9 @@
 # License: AGPL-3.0-or-later
 #
 
-import importlib
+import importlib.util
+import shutil
+from pathlib import Path
 
 import pytest
 
@@ -26,25 +28,47 @@ def _reset_mocks():
     yield
 
 
-def test_url_defaults_to_localhost_when_no_env_vars(monkeypatch):
+def _load_copy(tmp_path, dotenv=None):
+    """phone.py from a temporary copy, so a real .env next to the repo copy does not leak into the test."""
+    shutil.copy(Path(phone.__file__), tmp_path / "phone.py")
+    if dotenv is not None:
+        (tmp_path / ".env").write_text(dotenv)
+    spec = importlib.util.spec_from_file_location("phone_copy", tmp_path / "phone.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_url_defaults_to_localhost_when_no_env_vars(monkeypatch, tmp_path):
     monkeypatch.delenv("WDA_URL", raising=False)
     monkeypatch.delenv("PHONE_HOST", raising=False)
-    importlib.reload(phone)
-    assert phone.URL == "http://127.0.0.1:8100"
+    assert _load_copy(tmp_path).URL == "http://127.0.0.1:8100"
 
 
-def test_url_uses_phone_host_env_var(monkeypatch):
+def test_url_uses_phone_host_env_var(monkeypatch, tmp_path):
     monkeypatch.delenv("WDA_URL", raising=False)
     monkeypatch.setenv("PHONE_HOST", "192.168.1.50")
-    importlib.reload(phone)
-    assert phone.URL == "http://192.168.1.50:8100"
+    assert _load_copy(tmp_path).URL == "http://192.168.1.50:8100"
 
 
-def test_url_prefers_wda_url_override(monkeypatch):
+def test_url_prefers_wda_url_override(monkeypatch, tmp_path):
     monkeypatch.setenv("WDA_URL", "http://10.0.0.9:9999")
     monkeypatch.setenv("PHONE_HOST", "ignored-host")
-    importlib.reload(phone)
-    assert phone.URL == "http://10.0.0.9:9999"
+    assert _load_copy(tmp_path).URL == "http://10.0.0.9:9999"
+
+
+def test_url_reads_phone_host_from_dotenv(monkeypatch, tmp_path):
+    # README: cp .env.example .env, set PHONE_HOST, then `python3 phone.py`
+    monkeypatch.delenv("WDA_URL", raising=False)
+    monkeypatch.delenv("PHONE_HOST", raising=False)
+    mod = _load_copy(tmp_path, "# komentar\nUDID=0000\nPHONE_HOST=192.168.7.7\n")
+    assert mod.URL == "http://192.168.7.7:8100"
+
+
+def test_environment_wins_over_dotenv(monkeypatch, tmp_path):
+    monkeypatch.delenv("WDA_URL", raising=False)
+    monkeypatch.setenv("PHONE_HOST", "10.1.1.1")
+    assert _load_copy(tmp_path, "PHONE_HOST=192.168.7.7\n").URL == "http://10.1.1.1:8100"
 
 
 def test_tap_builds_label_locator_and_taps():
